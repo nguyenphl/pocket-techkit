@@ -40,10 +40,15 @@ button {
 button:hover { background-color: #F2ECDE; }
 button:disabled { opacity: 0.45; }
 button.primary { background-color: #18181B; color: #FAF6ED; }
+button.primary label { color: #FAF6ED; }
 button.sky { background-color: #D7ECFF; color: #0B3A66; }
+button.sky label { color: #0B3A66; }
 button.mint { background-color: #D7F5E3; color: #064E3B; }
+button.mint label { color: #064E3B; }
 button.amber { background-color: #FEF3C7; color: #78350F; }
+button.amber label { color: #78350F; }
 button.rose { background-color: #FFE0E3; color: #7F1D1D; }
+button.rose label { color: #7F1D1D; }
 .card {
   background-color: #FFFFFF; border: 2px solid #18181B; border-radius: 10px; padding: 8px;
 }
