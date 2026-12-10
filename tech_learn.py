@@ -28,14 +28,14 @@ TWIST_SECS = 25
 
 CSS = b"""
 window, stack { background-color: #FAF6ED; }
-label { font-family: Cantarell, "DejaVu Sans"; font-size: 12px; color: #18181B; }
+label { font-family: Cantarell, "DejaVu Sans"; font-size: 11px; color: #18181B; }
 .muted { color: #64646B; }
-.title { font-weight: 800; font-size: 13px; }
-.hero { font-weight: 800; font-size: 16px; }
+.title { font-weight: 800; font-size: 12px; }
+.hero { font-weight: 800; font-size: 15px; }
 button {
   font-family: Cantarell, "DejaVu Sans"; font-size: 11px; font-weight: bold;
   background-image: none; background-color: #FFFFFF; color: #18181B;
-  border: 2px solid #18181B; border-radius: 999px; padding: 3px 9px; min-height: 24px;
+  border: 2px solid #18181B; border-radius: 12px; padding: 3px 8px; min-height: 22px;
 }
 button:hover { background-color: #F2ECDE; }
 button:disabled { opacity: 0.45; }
@@ -85,14 +85,28 @@ def label(markup, xalign=0.0, wrap=True, *classes):
 	if wrap:
 		l.set_line_wrap(True)
 		l.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+		l.set_max_width_chars(48)
 	return add_class(l, *classes)
 
 
-def button(text, width, action, height=30, *classes):
+def button(text, width, action, height=28, *classes):
 	b = Gtk.Button(label=text)
 	add_class(b, *classes)
 	b.set_size_request(width, height)
 	b.set_can_focus(False)
+	b.connect("clicked", lambda _w: action())
+	return b
+
+
+def wrap_button(text, action, *classes):
+	b = Gtk.Button(label=text)
+	add_class(b, *classes)
+	b.set_can_focus(False)
+	lbl = b.get_child()
+	lbl.set_line_wrap(True)
+	lbl.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+	lbl.set_max_width_chars(44)
+	lbl.set_xalign(0.0)
 	b.connect("clicked", lambda _w: action())
 	return b
 
@@ -151,6 +165,8 @@ class TechApp(Gtk.Window):
 		self._rem = 0
 
 		self.set_default_size(480, 272)
+		self.set_size_request(480, 272)
+		self.set_resizable(False)
 		self.set_border_width(4)
 		prov = Gtk.CssProvider()
 		prov.load_from_data(CSS)
@@ -251,23 +267,25 @@ class TechApp(Gtk.Window):
 		self.h_sub = label("", 0.0, True, "muted")
 		v.pack_start(self.h_sub, False, False, 0)
 
-		grid = Gtk.Grid(row_spacing=5, column_spacing=5, column_homogeneous=True, row_homogeneous=True)
-		self.b_road = button("1. Lộ trình (3 cấp)", -1, self.show_roadmap, 46, "primary")
-		self.b_short = button("2. Bài ngắn 60s", -1, self.show_short, 46, "sky")
-		self.b_twist = button("3. Bất ngờ! (25s)", -1, self.show_twist, 46, "amber")
-		self.b_deep = button("4. Bài dài (Case)", -1, self.show_deep, 46, "mint")
-		self.b_test = button("5. Test & Phỏng vấn", -1, self.show_test, 42, "rose")
-		self.b_facts = button("6. Fact & Tip", -1, self.show_facts, 42, "sky")
+		grid = Gtk.Grid(row_spacing=4, column_spacing=4, column_homogeneous=True, row_homogeneous=True)
+		self.b_road = button("1. Lộ trình (3 cấp)", -1, self.show_roadmap, 34, "primary")
+		self.b_short = button("2. Bài ngắn 60s", -1, self.show_short, 34, "sky")
+		self.b_twist = button("3. Bất ngờ! (25s)", -1, self.show_twist, 34, "amber")
+		self.b_deep = button("4. Bài dài (Case)", -1, self.show_deep, 34, "mint")
+		self.b_test = button("5. Test & Phỏng vấn", -1, self.show_test, 34, "rose")
+		self.b_facts = button("6. Fact & Tip", -1, self.show_facts, 34, "sky")
 		grid.attach(self.b_road, 0, 0, 1, 1)
 		grid.attach(self.b_short, 1, 0, 1, 1)
 		grid.attach(self.b_twist, 0, 1, 1, 1)
 		grid.attach(self.b_deep, 1, 1, 1, 1)
 		grid.attach(self.b_test, 0, 2, 1, 1)
 		grid.attach(self.b_facts, 1, 2, 1, 1)
-		v.pack_start(grid, True, True, 0)
+		v.pack_start(grid, False, False, 0)
 
+		sw_tip = scrolled(48)
 		self.h_tip = label("", 0.0, True, "hero_card")
-		v.pack_start(self.h_tip, False, False, 0)
+		sw_tip.add(self.h_tip)
+		v.pack_start(sw_tip, True, True, 0)
 		return v
 
 	def show_home(self):
@@ -309,7 +327,7 @@ class TechApp(Gtk.Window):
 			tabs.pack_start(b, True, True, 0)
 		v.pack_start(tabs, False, False, 0)
 
-		sw = scrolled(180)
+		sw = scrolled(140)
 		self.rm_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
 		sw.add(self.rm_box)
 		v.pack_start(sw, True, True, 0)
@@ -337,8 +355,7 @@ class TechApp(Gtk.Window):
 			mark = "✓ " if done else ""
 			cls = "mint" if done else ""
 			txt = "%s[%s] %s" % (mark, lvl_names.get(ls["level"], ls["level"]), ls["title"])
-			b = button(txt, -1, lambda i=idx: self.open_lesson(i), 34, cls)
-			b.get_child().set_xalign(0.0)
+			b = wrap_button(txt, lambda i=idx: self.open_lesson(i), cls)
 			self.rm_box.pack_start(b, False, False, 0)
 		self.rm_box.show_all()
 
@@ -346,6 +363,7 @@ class TechApp(Gtk.Window):
 	def _build_lesson(self):
 		v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
 		self.ls_title = label("", 0.0, False, "title")
+		self.ls_title.set_ellipsize(Pango.EllipsizeMode.END)
 		self.ls_step_lbl = label("", 1.0, False, "pill")
 		bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
 		bar.pack_start(button("◀", 34, self.show_roadmap, 26), False, False, 0)
@@ -353,8 +371,9 @@ class TechApp(Gtk.Window):
 		bar.pack_start(self.ls_step_lbl, False, False, 0)
 		v.pack_start(bar, False, False, 0)
 
-		sw = scrolled(165)
+		sw = scrolled(140)
 		self.ls_body = label("", 0.0, True, "card")
+		self.ls_body.set_max_width_chars(48)
 		sw.add(self.ls_body)
 		v.pack_start(sw, True, True, 0)
 
@@ -421,7 +440,7 @@ class TechApp(Gtk.Window):
 		self.sh_cnt = label("", 1.0, False, "pill")
 		v.pack_start(self._topbar("<b>Bài ngắn 60s — Nhớ bản chất</b>", self.show_home, self.sh_cnt), False, False, 0)
 
-		sw = scrolled(165)
+		sw = scrolled(135)
 		self.sh_lbl = label("", 0.0, True, "hero_card")
 		sw.add(self.sh_lbl)
 		v.pack_start(sw, True, True, 0)
@@ -474,9 +493,9 @@ class TechApp(Gtk.Window):
 	def _build_twist(self):
 		v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
 		self.tw_timer = label("25s", 1.0, False, "pill")
-		v.pack_start(self._topbar("<b>Bất ngờ! Sự cố & Đổi ràng buộc</b>", self.show_home, self.tw_timer), False, False, 0)
+		v.pack_start(self._topbar("<b>Bất ngờ! Sự cố &amp; Đổi ràng buộc</b>", self.show_home, self.tw_timer), False, False, 0)
 
-		sw = scrolled(165)
+		sw = scrolled(135)
 		box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
 		self.tw_prompt = label("", 0.0, True, "card")
 		self.tw_opts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
@@ -512,9 +531,7 @@ class TechApp(Gtk.Window):
 		opts = list(enumerate(tw["options"]))
 		random.shuffle(opts)
 		for orig_i, txt in opts:
-			b = button(txt, -1, lambda oi=orig_i: self._answer_twist(oi), 32)
-			b.get_child().set_line_wrap(True)
-			b.get_child().set_xalign(0.0)
+			b = wrap_button(txt, lambda oi=orig_i: self._answer_twist(oi))
 			self.tw_opts.pack_start(b, False, False, 0)
 		self.tw_opts.show_all()
 
@@ -565,7 +582,7 @@ class TechApp(Gtk.Window):
 		self.dp_cnt = label("", 1.0, False, "pill")
 		v.pack_start(self._topbar("<b>Bài dài — Case Study Chuyên Sâu</b>", self.show_home, self.dp_cnt), False, False, 0)
 
-		sw = scrolled(170)
+		sw = scrolled(135)
 		self.dp_lbl = label("", 0.0, True, "card")
 		sw.add(self.dp_lbl)
 		v.pack_start(sw, True, True, 0)
@@ -614,7 +631,7 @@ class TechApp(Gtk.Window):
 		self.ft_cnt = label("", 1.0, False, "pill")
 		v.pack_start(self._topbar("<b>Fact bất ngờ &amp; Tip phỏng vấn</b>", self.show_home, self.ft_cnt), False, False, 0)
 
-		sw = scrolled(165)
+		sw = scrolled(135)
 		self.ft_lbl = label("", 0.0, True, "hero_card")
 		sw.add(self.ft_lbl)
 		v.pack_start(sw, True, True, 0)
@@ -727,9 +744,7 @@ class TechApp(Gtk.Window):
 			fb_lbl.show()
 
 		for oi, txt in opts:
-			b = button(txt, -1, lambda x=oi: pick(x), 30)
-			b.get_child().set_line_wrap(True)
-			b.get_child().set_xalign(0.0)
+			b = wrap_button(txt, lambda x=oi: pick(x))
 			opt_btns.append(b)
 			self.ts_box.pack_start(b, False, False, 0)
 
