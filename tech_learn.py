@@ -213,6 +213,7 @@ class TechApp(Gtk.Window):
 			("twist", self._build_twist),
 			("deep", self._build_deep),
 			("facts", self._build_facts),
+			("whynot", self._build_whynot),
 			("test", self._build_test),
 		):
 			w = builder()
@@ -292,22 +293,24 @@ class TechApp(Gtk.Window):
 		self.h_sub = label("", 0.0, True, "muted")
 		v.pack_start(self.h_sub, False, False, 0)
 
-		grid = Gtk.Grid(row_spacing=4, column_spacing=4, column_homogeneous=True, row_homogeneous=True)
-		self.b_road = button("1. Lộ trình (3 cấp)", -1, self.show_roadmap, 34, "primary")
-		self.b_short = button("2. Bài ngắn 60s", -1, self.show_short, 34, "sky")
-		self.b_twist = button("3. Bất ngờ! (25s)", -1, self.show_twist, 34, "amber")
-		self.b_deep = button("4. Bài dài (Case)", -1, self.show_deep, 34, "mint")
-		self.b_test = button("5. Test & Phỏng vấn", -1, self.show_test, 34, "rose")
-		self.b_facts = button("6. Fact & Tip", -1, self.show_facts, 34, "sky")
+		grid = Gtk.Grid(row_spacing=3, column_spacing=4, column_homogeneous=True, row_homogeneous=True)
+		self.b_road = button("1. Lộ trình (3 cấp)", -1, self.show_roadmap, 30, "primary")
+		self.b_short = button("2. Bài ngắn 60s", -1, self.show_short, 30, "sky")
+		self.b_twist = button("3. Bất ngờ! (25s)", -1, self.show_twist, 30, "amber")
+		self.b_deep = button("4. Bài dài (Case)", -1, self.show_deep, 30, "mint")
+		self.b_test = button("5. Test & Phỏng vấn", -1, self.show_test, 30, "rose")
+		self.b_facts = button("6. Fact & Tip", -1, self.show_facts, 30, "sky")
+		self.b_whynot = button("7. Why-Not & MSA (Bản chất sâu)", -1, self.show_whynot, 28, "amber")
 		grid.attach(self.b_road, 0, 0, 1, 1)
 		grid.attach(self.b_short, 1, 0, 1, 1)
 		grid.attach(self.b_twist, 0, 1, 1, 1)
 		grid.attach(self.b_deep, 1, 1, 1, 1)
 		grid.attach(self.b_test, 0, 2, 1, 1)
 		grid.attach(self.b_facts, 1, 2, 1, 1)
+		grid.attach(self.b_whynot, 0, 3, 2, 1)
 		v.pack_start(grid, False, False, 0)
 
-		sw_tip = scrolled(48)
+		sw_tip = scrolled(40)
 		self.h_tip = label("", 0.0, True, "hero_card")
 		sw_tip.add(self.h_tip)
 		v.pack_start(sw_tip, True, True, 0)
@@ -695,6 +698,56 @@ class TechApp(Gtk.Window):
 		self.ft_lbl.set_markup(
 			"<span color='#0369A1'><b>[%s] %s</b></span>\n\n%s\n\n<b>Mẹo nhớ / PV:</b> %s"
 			% (esc(it["kind"]), esc(it["title"]), esc(it["body"]), esc(it["tip"]))
+		)
+
+	# ---------------- WHY-NOT & MSA ----------------
+	def _build_whynot(self):
+		v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+		self.wn_cnt = label("", 1.0, False, "pill")
+		v.pack_start(self._topbar("<b>Why-Not &amp; MSA (Bản chất vật lý)</b>", self.show_home, self.wn_cnt), False, False, 0)
+
+		sw = scrolled(135)
+		self.wn_lbl = label("", 0.0, True, "card")
+		sw.add(self.wn_lbl)
+		v.pack_start(sw, True, True, 0)
+
+		row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+		row.pack_start(button("‹ Trước", 86, lambda: self._shift_whynot(-1), 28), False, False, 0)
+		row.pack_start(button("Ngẫu nhiên ↻", -1, self._rand_whynot, 28, "sky"), True, True, 0)
+		row.pack_start(button("Tiếp ›", 86, lambda: self._shift_whynot(1), 28, "primary"), False, False, 0)
+		v.pack_start(row, False, False, 0)
+		return v
+
+	def show_whynot(self):
+		self._wn_idx = getattr(self, "_wn_idx", 0)
+		self._render_whynot()
+		self.stack.set_visible_child_name("whynot")
+
+	def _shift_whynot(self, d):
+		n = max(1, len(self.spec.get("whynots") or []))
+		self._wn_idx = (self._wn_idx + d) % n
+		self._render_whynot()
+
+	def _rand_whynot(self):
+		items = self.spec.get("whynots") or []
+		if len(items) > 1:
+			self._wn_idx = random.randrange(len(items))
+		self._render_whynot()
+
+	def _render_whynot(self):
+		items = self.spec.get("whynots") or []
+		if not items:
+			self.wn_cnt.set_markup("0/0")
+			self.wn_lbl.set_markup("Chưa có dữ liệu Why-Not.")
+			return
+		it = items[self._wn_idx % len(items)]
+		self.wn_cnt.set_markup("%d/%d · %s" % ((self._wn_idx % len(items)) + 1, len(items), esc(it.get("tag", "Core"))))
+		self.wn_lbl.set_markup(
+			"<span color='#BE123C'><b>Hỏi ngược: %s</b></span>\n\n"
+			"<b>1. Bản chất vật lý (RAM/Disk/Lock/Net):</b>\n%s\n\n"
+			"<span color='#047857'><b>2. Cách chuẩn Senior:</b></span>\n%s\n\n"
+			"<span color='#0369A1'><b>3. Ngoại lệ (Khi nào vẫn dùng?):</b></span>\n%s"
+			% (esc(it["q"]), esc(it["physics"]), esc(it["senior"]), esc(it["exception"]))
 		)
 
 	# ---------------- TEST & INTERVIEW ----------------
