@@ -120,7 +120,32 @@ def scrolled(min_h=120):
 	sw = add_class(Gtk.ScrolledWindow(), "panel")
 	sw.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
 	sw.set_overlay_scrolling(False)
+	sw.set_kinetic_scrolling(True)
+	if hasattr(sw, "set_propagate_natural_width"):
+		sw.set_propagate_natural_width(False)
+	if hasattr(sw, "set_propagate_natural_height"):
+		sw.set_propagate_natural_height(False)
 	sw.set_min_content_height(min_h)
+	drag = {"y": None, "val": 0.0}
+
+	def on_press(_w, ev):
+		if ev.button == 1:
+			drag["y"] = ev.y_root
+			drag["val"] = sw.get_vadjustment().get_value()
+
+	def on_motion(_w, ev):
+		if drag["y"] is not None:
+			adj = sw.get_vadjustment()
+			hi = max(adj.get_lower(), adj.get_upper() - adj.get_page_size())
+			adj.set_value(max(adj.get_lower(), min(hi, drag["val"] - (ev.y_root - drag["y"]))))
+
+	def on_release(_w, _ev):
+		drag["y"] = None
+
+	sw.add_events(Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON1_MOTION_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK)
+	sw.connect("button-press-event", on_press)
+	sw.connect("motion-notify-event", on_motion)
+	sw.connect("button-release-event", on_release)
 	return sw
 
 
