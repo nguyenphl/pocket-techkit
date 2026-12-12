@@ -214,6 +214,7 @@ class TechApp(Gtk.Window):
 			("deep", self._build_deep),
 			("facts", self._build_facts),
 			("whynot", self._build_whynot),
+			("drill", self._build_drill),
 			("test", self._build_test),
 		):
 			w = builder()
@@ -300,14 +301,16 @@ class TechApp(Gtk.Window):
 		self.b_deep = button("4. Bài dài (Case)", -1, self.show_deep, 30, "mint")
 		self.b_test = button("5. Test & Phỏng vấn", -1, self.show_test, 30, "rose")
 		self.b_facts = button("6. Fact & Tip", -1, self.show_facts, 30, "sky")
-		self.b_whynot = button("7. Why-Not & MSA (Bản chất sâu)", -1, self.show_whynot, 28, "amber")
+		self.b_whynot = button("7. Why-Not & MSA", -1, self.show_whynot, 28, "amber")
+		self.b_drill = button("8. Luyện Dạng đề", -1, self.show_drill, 28, "primary")
 		grid.attach(self.b_road, 0, 0, 1, 1)
 		grid.attach(self.b_short, 1, 0, 1, 1)
 		grid.attach(self.b_twist, 0, 1, 1, 1)
 		grid.attach(self.b_deep, 1, 1, 1, 1)
 		grid.attach(self.b_test, 0, 2, 1, 1)
 		grid.attach(self.b_facts, 1, 2, 1, 1)
-		grid.attach(self.b_whynot, 0, 3, 2, 1)
+		grid.attach(self.b_whynot, 0, 3, 1, 1)
+		grid.attach(self.b_drill, 1, 3, 1, 1)
 		v.pack_start(grid, False, False, 0)
 
 		sw_tip = scrolled(40)
@@ -749,6 +752,107 @@ class TechApp(Gtk.Window):
 			"<span color='#0369A1'><b>3. Ngoại lệ (Khi nào vẫn dùng?):</b></span>\n%s"
 			% (esc(it["q"]), esc(it["physics"]), esc(it["senior"]), esc(it["exception"]))
 		)
+
+	# ---------------- TOPIC DRILLS (LUYỆN DẠNG ĐỀ) ----------------
+	def _build_drill(self):
+		v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+		self.dr_stat = label("", 1.0, False, "pill")
+		self.dr_back_btn = button("‹ Home", -1, self.show_home, 24)
+		bar = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+		bar.get_style_context().add_class("bar")
+		bar.pack_start(self.dr_back_btn, False, False, 0)
+		self.dr_title = label("<b>Luyện theo Dạng đề</b>", 0.0, False, "title")
+		bar.pack_start(self.dr_title, True, True, 2)
+		bar.pack_start(self.dr_stat, False, False, 0)
+		v.pack_start(bar, False, False, 0)
+
+		sw = scrolled(180)
+		self.dr_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+		sw.add(self.dr_box)
+		self.dr_sw = sw
+		v.pack_start(sw, True, True, 0)
+		return v
+
+	def show_drill(self):
+		self._dr_pack = None
+		self._dr_q_idx = 0
+		self._render_drill_menu()
+		self.stack.set_visible_child_name("drill")
+
+	def _render_drill_menu(self):
+		clear(self.dr_box)
+		self.dr_title.set_markup("<b>Luyện theo Dạng đề</b>")
+		self.dr_back_btn.get_child().set_text("‹ Home")
+		for h in getattr(self, "_dr_back_sig", []):
+			self.dr_back_btn.disconnect(h)
+		self._dr_back_sig = [self.dr_back_btn.connect("clicked", lambda *_: self.show_home())]
+		packs = self.spec.get("topic_drills") or []
+		self.dr_stat.set_markup("%d dạng" % len(packs))
+		done_map = self.state.setdefault("drill_done", {})
+		for p in packs:
+			qs = p.get("questions") or []
+			ok_n = sum(1 for q in qs if done_map.get(q["id"]))
+			card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+			card.get_style_context().add_class("card")
+			row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+			row.pack_start(label("<b>%s</b>" % esc(p["title"]), 0.0, True), True, True, 0)
+			row.pack_start(label("%d/%d" % (ok_n, len(qs)), 1.0, False, "pill"), False, False, 0)
+			card.pack_start(row, False, False, 0)
+			card.pack_start(label("<small>%s</small>" % esc(p.get("summary", "")), 0.0, True, "muted"), False, False, 0)
+			card.pack_start(button("Luyện liên tục ›", -1, lambda pk=p: self._start_drill_pack(pk), 26, "primary"), False, False, 0)
+			self.dr_box.pack_start(card, False, False, 0)
+		self.dr_box.show_all()
+		self.dr_sw.get_vadjustment().set_value(0)
+
+	def _start_drill_pack(self, pack, reset_idx=True):
+		self._dr_pack = pack
+		if reset_idx:
+			self._dr_q_idx = 0
+		for h in getattr(self, "_dr_back_sig", []):
+			self.dr_back_btn.disconnect(h)
+		self._dr_back_sig = [self.dr_back_btn.connect("clicked", lambda *_: self._render_drill_menu())]
+		self.dr_back_btn.get_child().set_text("‹ Dạng khác")
+		self.dr_title.set_markup("<b>%s</b>" % esc(pack["title"]))
+		self._render_drill_q()
+
+	def _render_drill_q(self):
+		clear(self.dr_box)
+		qs = self._dr_pack["questions"]
+		q = qs[self._dr_q_idx % len(qs)]
+		self.dr_stat.set_markup("Câu %d/%d" % ((self._dr_q_idx % len(qs)) + 1, len(qs)))
+		self.dr_box.pack_start(label("<b>%s</b>" % esc(q["q"]), 0.0, True, "card"), False, False, 0)
+		if q.get("code"):
+			self.dr_box.pack_start(label("<tt>%s</tt>" % esc(q["code"]), 0.0, True, "code_card"), False, False, 0)
+
+		fb_lbl = label("", 0.0, True, "hero_card")
+		fb_lbl.set_no_show_all(True)
+		opts = list(enumerate(q["options"]))
+		random.shuffle(opts)
+		opt_btns = []
+
+		def pick(oi):
+			ok = oi == q["answer"]
+			self.state.setdefault("drill_done", {})[q["id"]] = bool(ok)
+			save_state(self.app_id, self.state)
+			for b in opt_btns:
+				b.set_sensitive(False)
+			badge = "<span color='#047857'><b>CHUẨN SENIOR!</b></span>" if ok else "<span color='#BE123C'><b>CHƯA ĐÚNG</b></span>"
+			fb_lbl.set_markup("%s\n<b>Đáp án:</b> %s\n%s" % (badge, esc(q["options"][q["answer"]]), esc(q["explain"])))
+			fb_lbl.show()
+			GLib.idle_add(lambda: (self.dr_sw.get_vadjustment().set_value(self.dr_sw.get_vadjustment().get_upper()), False)[1])
+
+		for oi, txt in opts:
+			b = wrap_button(txt, lambda x=oi: pick(x))
+			opt_btns.append(b)
+			self.dr_box.pack_start(b, False, False, 0)
+
+		self.dr_box.pack_start(fb_lbl, False, False, 0)
+		nav = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+		nav.pack_start(button("Câu tiếp ›", -1, lambda: (setattr(self, "_dr_q_idx", self._dr_q_idx + 1), self._render_drill_q()), 28, "primary"), True, True, 0)
+		nav.pack_start(button("Đổi dạng", -1, self._render_drill_menu, 28), False, False, 0)
+		self.dr_box.pack_start(nav, False, False, 0)
+		self.dr_box.show_all()
+		self.dr_sw.get_vadjustment().set_value(0)
 
 	# ---------------- TEST & INTERVIEW ----------------
 	def _build_test(self):
