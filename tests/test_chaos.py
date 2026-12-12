@@ -93,6 +93,16 @@ class Chaos(unittest.TestCase):
 		self.assertFalse(ch.run_chaos(dict(DEBIT, faults=["duplicate"]), NAIVE_DEBIT)[0])
 		self.assertFalse(ch.run_chaos(DEBIT, SPLIT_DEBIT)[0])  # đủ họ lỗi: trượt
 
+	def test_allow_errors_lets_poison_message_be_rejected(self):
+		spec = {"entry": "handle", "allow_errors": True, "db": {"balance": 100},
+			"messages": [{"id": "m1", "amount": 30}, {"id": "m2", "amount": -5}],
+			"expect": {"balance": 70, "done:m2": None}}
+		naive = "def handle(msg, db):\n    if not db.put_if_absent('done:' + msg['id'], True):\n        return\n    if msg['amount'] <= 0:\n        raise ValueError('bad')\n    db.add('balance', -msg['amount'])\n"
+		good = "def handle(msg, db):\n    with db.tx():\n        if msg['amount'] <= 0:\n            raise ValueError('bad')\n        if db.put_if_absent('done:' + msg['id'], True):\n            db.add('balance', -msg['amount'])\n"
+		self.assertFalse(ch.run_chaos(spec, naive)[0])
+		self.assertTrue(ch.run_chaos(spec, good)[0])
+		self.assertFalse(ch.run_chaos(dict(spec, allow_errors=False), good)[0])  # không cho phép lỗi thì ném lỗi = trượt
+
 	def test_user_errors_are_reported_not_raised(self):
 		self.assertIn("cú pháp", ch.run_chaos(DEBIT, "def handle(msg db):\n  pass")[1][0])
 		self.assertIn("Chưa định nghĩa hàm handle", ch.run_chaos(DEBIT, "x = 1")[1][0])

@@ -65,6 +65,7 @@ Người học viết **Python tối giản** (ý tưởng y hệt C#) cho 1 hà
   "bus": True,                          # truyền thêm bus (bus.publish(topic, dict)) vào entry
   "redeliver": True,                    # True (mặc định) = broker giao lại khi lỗi/crash (consumer). False = luồng HTTP/request: crash thì không ai thử lại
   "reorder": True,                      # True = thứ tự giao không được đảm bảo
+  "allow_errors": True,                 # (tuỳ chọn) handler được phép ném lỗi có chủ đích (message độc bị từ chối); mặc định ném lỗi = trượt
   "faults": ["duplicate"],              # (tuỳ chọn) chỉ bơm các họ lỗi này: duplicate | crash | relay_crash | reorder. Mặc định: tất cả. Dùng cho bậc thang: lab dễ chỉ duplicate, lab khó thêm crash
   "db": {"balance": 100},               # trạng thái DB đầu
   "messages": [{"id": "m1", "amount": 30}],

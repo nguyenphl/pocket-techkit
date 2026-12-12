@@ -14,6 +14,7 @@ Spec `chaos` của lab:
   db:        trạng thái DB ban đầu {key: value}
   messages:  [dict, ...] (mỗi dict nên có "id")
   redeliver: mặc định True (broker giao lại khi lỗi/crash). Đặt False cho luồng request/HTTP: crash thì KHÔNG ai thử lại
+  allow_errors: True nếu việc handler ném lỗi (vd message độc bị từ chối) là hợp lệ và không tính là trượt
   faults:    (tuỳ chọn) họ lỗi được bơm: "duplicate", "crash", "relay_crash", "reorder". Mặc định: tất cả
   reorder:   True nếu thứ tự giao không được đảm bảo (cần thêm "reorder" trong faults nếu faults được liệt kê)
   expect:    {key: value} trạng thái DB cuối cùng bắt buộc
@@ -336,6 +337,8 @@ def run_chaos(chaos, text):
 	fails = []
 	for desc, plan, relays in scen:
 		problems, notes, _ = _scenario(fns, chaos, plan, relays)
+		if chaos.get("allow_errors"):
+			notes = [x for x in notes if not (x.startswith("error") or x.startswith("relay error"))]
 		if problems or notes:
 			fails.append((desc, problems + (["lỗi: " + "; ".join(sorted(set(notes)))] if notes else [])))
 	head = "Chaos: %d/%d kịch bản đạt." % (len(scen) - len(fails), len(scen))
