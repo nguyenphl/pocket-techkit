@@ -30,7 +30,10 @@ MINI = {
 	"whynots": [{"id": "wn1", "topic": "T1", "tag": "tg", "q": "WN?", "physics": "p", "senior": "s", "exception": "e"}],
 	"topic_drills": [{"title": "Pack", "topic": "T2", "summary": "s", "questions": [{"id": "dr1", "q": "DQ?", "code": "x=1", "options": OPTS, "answer": 0, "explain": "e"}]}],
 	"labs": [{"id": "lb1", "topic": "T2", "level": "mid", "title": "Lab", "task": "t", "starter": "SELECT 1", "hints": ["h1", "h2"],
-		"solution": "UPDATE s SET q=q-1 WHERE q >= 1", "explain": "ex", "checks": {"must": [["where\\s+q\\s*>=", "điều kiện"]], "forbid": []}}],
+		"solution": "UPDATE s SET q=q-1 WHERE q >= 1", "explain": "ex", "checks": {"must": [["where\\s+q\\s*>=", "điều kiện"]], "forbid": []}},
+		{"id": "lb2", "topic": "T1", "level": "adv", "title": "Chaos", "task": "t", "starter": "def handle(msg, db):\n    db.add('b', -msg['a'])\n", "hints": ["h"],
+		"solution": "def handle(msg, db):\n    with db.tx():\n        if db.put_if_absent('d:' + msg['id'], True):\n            db.add('b', -msg['a'])\n", "explain": "ex",
+		"chaos": {"entry": "handle", "db": {"b": 10}, "messages": [{"id": "m1", "a": 3}], "expect": {"b": 7}}}],
 }
 
 
@@ -183,6 +186,21 @@ class UI(unittest.TestCase):
 		self.assertTrue(a.state["lab_done"][lb["id"]])
 		a._lab_back()
 		self.assertIn("✓", a.lb_stat.markup)
+
+	def test_chaos_lab_shows_api_and_judges(self):
+		a = self.app
+		chaos_labs = [x for x in a.spec["labs"] if x.get("chaos")]
+		if not chaos_labs:
+			self.skipTest("spec không có lab chaos")
+		lb = chaos_labs[0]
+		a._open_lab(lb)
+		self.assertTrue(any("db.put_if_absent" in w.markup for w in walk(a.lb_box)))
+		find_btn(a.lb_box, "Chấm").emit_click()  # starter ngây thơ
+		self.assertFalse(a.state["lab_done"].get(lb["id"]))
+		self.assertTrue(any("CHƯA ĐẠT" in w.markup and "TRÙNG" in w.markup for w in walk(a.lb_box)))
+		textview(a.lb_box).buf = lb["solution"]
+		find_btn(a.lb_box, "Chấm").emit_click()
+		self.assertTrue(a.state["lab_done"][lb["id"]])
 
 	def test_all_items_render_in_session(self):
 		"""Mọi mục trong registry phải render được trong phiên (bắt lỗi dữ liệu/KeyError)."""

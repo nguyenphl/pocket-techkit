@@ -19,6 +19,7 @@ import gi
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk, Pango  # noqa: E402
 
+import tech_chaos  # noqa: E402
 import tech_core as core  # noqa: E402
 
 XDG_DATA = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
@@ -884,6 +885,8 @@ class TechApp(Gtk.Window):
 		st = {"done": False, "hints": 0, "sol": False}
 		box.pack_start(label("<b>%s</b> <small>[%s · %s]</small>" % (esc(lb["title"]), esc(lvl), esc(entry["topic"])), 0.0, True, "title"), False, False, 0)
 		box.pack_start(label(esc(lb["task"]), 0.0, True, "card"), False, False, 0)
+		if lb.get("chaos"):
+			box.pack_start(label("<small>%s</small>" % esc(tech_chaos.API_HELP), 0.0, True, "muted"), False, False, 0)
 		tv = Gtk.TextView()
 		tv.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
 		tv.set_size_request(-1, 110)

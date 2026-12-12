@@ -169,8 +169,15 @@ def lint(spec):
 		for k in ("title", "task", "starter", "solution", "explain", "hints"):
 			if not lb.get(k):
 				err("%s: thiếu %s" % (w, k))
-		if not lb.get("checks") and not lb.get("sql_run"):
-			err("%s: cần 'checks' hoặc 'sql_run'" % w)
+		if not lb.get("checks") and not lb.get("sql_run") and not lb.get("chaos"):
+			err("%s: cần 'checks', 'sql_run' hoặc 'chaos'" % w)
+		if lb.get("chaos"):
+			ch = lb["chaos"]
+			for k in ("entry", "messages"):
+				if not ch.get(k):
+					err("%s: chaos thiếu '%s'" % (w, k))
+			if not (ch.get("expect") or ch.get("events_for") or ch.get("no_orphans") or ch.get("expect_published")):
+				err("%s: chaos cần ít nhất 1 điều kiện kiểm (expect/events_for/no_orphans/expect_published)" % w)
 		for kind in ("must", "forbid"):
 			for item in (lb.get("checks") or {}).get(kind, []):
 				try:

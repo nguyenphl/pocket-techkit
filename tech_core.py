@@ -8,6 +8,8 @@ import random
 import re
 import sqlite3
 import time
+
+import tech_chaos
 from datetime import date, timedelta
 
 LEITNER_DAYS = [1, 3, 7, 14, 30]
@@ -260,6 +262,10 @@ def judge_lab(lab, text):
 		except sqlite3.Error as e:
 			ok = False
 			msgs.append("Lỗi SQL: %s" % e)
+	if lab.get("chaos"):
+		cok, cmsgs = tech_chaos.run_chaos(lab["chaos"], text)
+		ok = ok and cok
+		msgs += cmsgs
 	if ok:
 		msgs.append("Đạt: mọi kiểm tra đều qua.")
 	return ok, msgs

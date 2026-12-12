@@ -55,3 +55,26 @@ Kiểm tra bằng: `python3 -I /Users/blockbase/workspace/pocket-techkit/lint_co
 
 ## Mức độ mục tiêu mỗi app
 quizzes >= 24 · twists >= 14 · interviews >= 10 · whynots 35 (giữ) · drills giữ nguyên (chỉ sửa distractor + thêm pack `topic`) · deeps >= 8 tổng (có sẵn 1–2, thêm >=7 vào `*_cases.py`) · labs >= 12 trong `*_labs.py`.
+
+## labs kiểu `chaos` (chaos judge — mô phỏng lỗi phân tán)
+Người học viết **Python tối giản** (ý tưởng y hệt C#) cho 1 hàm xử lý; `tech_chaos.py` chạy hàm đó qua nhiều kịch bản lỗi rồi kiểm trạng thái cuối. Dùng thay `checks`/`sql_run` khi muốn người học *thấy* lỗi (trùng message, crash giữa chừng, đảo thứ tự, dual-write).
+```python
+"chaos": {
+  "entry": "handle",                    # hàm người học phải định nghĩa: handle(msg, db)  hoặc handle(msg, db, bus) nếu "bus": True
+  "relay": "relay",                     # (tuỳ chọn) relay(db, bus): Outbox relay chạy sau khi xử lý xong; người học không viết thì coi như không có
+  "bus": True,                          # truyền thêm bus (bus.publish(topic, dict)) vào entry
+  "redeliver": True,                    # True (mặc định) = broker giao lại khi lỗi/crash (consumer). False = luồng HTTP/request: crash thì không ai thử lại
+  "reorder": True,                      # True = thứ tự giao không được đảm bảo
+  "faults": ["duplicate"],              # (tuỳ chọn) chỉ bơm các họ lỗi này: duplicate | crash | relay_crash | reorder. Mặc định: tất cả. Dùng cho bậc thang: lab dễ chỉ duplicate, lab khó thêm crash
+  "db": {"balance": 100},               # trạng thái DB đầu
+  "messages": [{"id": "m1", "amount": 30}],
+  "expect": {"balance": 70},            # trạng thái DB cuối bắt buộc (key vắng mặt = None)
+  "events_for": {"prefix": "order:"},   # mọi bản ghi DB đã commit key bắt đầu bằng prefix phải có >=1 sự kiện publish (payload[published_key], mặc định "order_id")
+  "no_orphans": {"prefix": "order:"},   # mọi sự kiện publish phải có bản ghi DB tương ứng
+  "expect_published": ["o1"],           # (tuỳ chọn) danh sách id bắt buộc xuất hiện
+}
+```
+- API cho người học (tự hiển thị trong UI): `db.get(k, mặc_định)`, `db.put`, `db.add(k, delta)`→mới, `db.put_if_absent`→bool, `db.delete`, `db.keys(prefix)`, `with db.tx():` (nguyên tử; crash trước commit thì huỷ), `bus.publish(topic, dict)` (KHÔNG nằm trong tx).
+- Bộ mô phỏng tự sinh kịch bản: bình thường · mỗi message giao TRÙNG · CRASH trước thao tác thứ k của mỗi message rồi giao lại · (có relay) relay crash rồi chạy lại · (reorder) giao đảo thứ tự / đến trễ / trùng muộn. Ghi DB, đọc DB và publish đều tính là 1 thao tác có thể crash.
+- `starter` phải là bản **ngây thơ trông có vẻ đúng** (trượt ít nhất 1 kịch bản); `solution` phải qua mọi kịch bản. Lint tự kiểm. Lab nên bẫy đúng 1 lỗi kinh điển (dedupe tách rời hiệu ứng, dual-write, publish-trước-commit, relay đánh dấu-trước-khi-gửi, thiếu version guard…).
+- Chỉ dùng builtins cơ bản; không import, không file/mạng. Giới hạn 100k dòng/lần chạy.
