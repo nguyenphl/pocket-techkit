@@ -19,10 +19,17 @@ scp -o ConnectTimeout=5 \
   /Users/blockbase/workspace/pocket-dotnet/dotnet_labs.py \
   /Users/blockbase/workspace/pocket-dotnet/pocket-dotnet \
   /Users/blockbase/workspace/pocket-dotnet/pocket-dotnet.desktop \
+  /Users/blockbase/workspace/pocket-msa/msa_data.py \
+  /Users/blockbase/workspace/pocket-msa/msa_core_a.py \
+  /Users/blockbase/workspace/pocket-msa/msa_core_b.py \
+  /Users/blockbase/workspace/pocket-msa/msa_cases.py \
+  /Users/blockbase/workspace/pocket-msa/msa_labs.py \
+  /Users/blockbase/workspace/pocket-msa/pocket-msa \
+  /Users/blockbase/workspace/pocket-msa/pocket-msa.desktop \
   "$HOST:/tmp/"
 
 ssh -o ConnectTimeout=5 "$HOST" 'echo chip | sudo -S bash -c "
-  mkdir -p /usr/local/lib/pocket-techkit /usr/local/lib/pocket-postgres /usr/local/lib/pocket-mongo /usr/local/lib/pocket-dotnet
+  mkdir -p /usr/local/lib/pocket-techkit /usr/local/lib/pocket-postgres /usr/local/lib/pocket-mongo /usr/local/lib/pocket-dotnet /usr/local/lib/pocket-msa
   install -m 644 /tmp/tech_learn.py /usr/local/lib/pocket-techkit/tech_learn.py
   install -m 644 /tmp/tech_core.py /usr/local/lib/pocket-techkit/tech_core.py
   install -m 644 /tmp/pg_data.py /usr/local/lib/pocket-postgres/pg_data.py
@@ -35,12 +42,19 @@ ssh -o ConnectTimeout=5 "$HOST" 'echo chip | sudo -S bash -c "
   install -m 644 /tmp/mongo_labs.py /usr/local/lib/pocket-mongo/mongo_labs.py
   install -m 755 /tmp/pocket-mongo /usr/local/bin/pocket-mongo
   install -m 644 /tmp/pocket-mongo.desktop /usr/share/applications/pocket-mongo.desktop
-  install -m 644 /tmp/dotnet_data.py /usr/local/lib/pocket-dotnet/dotnet_data.py
+  install -m 644 /tmp/msa_data.py /usr/local/lib/pocket-msa/msa_data.py
+  install -m 644 /tmp/msa_core_a.py /usr/local/lib/pocket-msa/msa_core_a.py
+  install -m 644 /tmp/msa_core_b.py /usr/local/lib/pocket-msa/msa_core_b.py
+  install -m 644 /tmp/msa_cases.py /usr/local/lib/pocket-msa/msa_cases.py
+  install -m 644 /tmp/msa_labs.py /usr/local/lib/pocket-msa/msa_labs.py
+  install -m 755 /tmp/pocket-msa /usr/local/bin/pocket-msa
+  install -m 644 /tmp/pocket-msa.desktop /usr/share/applications/pocket-msa.desktop
+  install -m 644 /tmp/dotnet_data.py /usr/local/lib/pocket-dotnet/dotnet_data.py /usr/local/lib/pocket-msa/msa_data.py
   install -m 644 /tmp/dotnet_cases.py /usr/local/lib/pocket-dotnet/dotnet_cases.py
   install -m 644 /tmp/dotnet_labs.py /usr/local/lib/pocket-dotnet/dotnet_labs.py
   install -m 755 /tmp/pocket-dotnet /usr/local/bin/pocket-dotnet
   install -m 644 /tmp/pocket-dotnet.desktop /usr/share/applications/pocket-dotnet.desktop
-  rm -f /tmp/tech_learn.py /tmp/tech_core.py /tmp/pg_data.py /tmp/pg_cases.py /tmp/pg_labs.py /tmp/mongo_data.py /tmp/mongo_cases.py /tmp/mongo_labs.py /tmp/dotnet_data.py /tmp/dotnet_cases.py /tmp/dotnet_labs.py /tmp/pocket-postgres* /tmp/pocket-mongo* /tmp/pocket-dotnet*
-  python3 -m py_compile /usr/local/lib/pocket-techkit/tech_learn.py /usr/local/lib/pocket-techkit/tech_core.py /usr/local/lib/pocket-postgres/pg_data.py /usr/local/lib/pocket-mongo/mongo_data.py /usr/local/lib/pocket-dotnet/dotnet_data.py
+  rm -f /tmp/tech_learn.py /tmp/tech_core.py /tmp/pg_data.py /tmp/pg_cases.py /tmp/pg_labs.py /tmp/mongo_data.py /tmp/mongo_cases.py /tmp/mongo_labs.py /tmp/dotnet_data.py /tmp/dotnet_cases.py /tmp/dotnet_labs.py /tmp/msa_*.py /tmp/pocket-msa* /tmp/pocket-postgres* /tmp/pocket-mongo* /tmp/pocket-dotnet*
+  python3 -m py_compile /usr/local/lib/pocket-techkit/tech_learn.py /usr/local/lib/pocket-techkit/tech_core.py /usr/local/lib/pocket-postgres/pg_data.py /usr/local/lib/pocket-mongo/mongo_data.py /usr/local/lib/pocket-dotnet/dotnet_data.py /usr/local/lib/pocket-msa/msa_data.py
 "'
 echo "DEPLOY_TECH_APPS_OK"
